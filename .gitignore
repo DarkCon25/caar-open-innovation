@@ -11,3 +11,10 @@ data/reports/*
 .coverage
 htmlcov/
 
+docs/phase0_analysis.md
+docs/phase2_ecosystem.md
+docs/phase3_open_innovation_flows.md
+docs/phase4_gateway.md
+docs/phase5-security-compliance.md
+docs/phase6_monitoring_performance.md
+docs/phase7_preliminary_audit.md
