@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CAAR insurance partner portal">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/app.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="/" aria-label="CAAR platform dashboard">
+        <span class="brand-mark">C</span>
+        <span class="brand-copy"><strong>CAAR</strong><small>Open Innovation</small></span>
+      </a>
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="sidebar-nav">
+        <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" href="/" {% if active_page == 'dashboard' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#9638;</span>Dashboard</a>
+        <a class="nav-link {% if active_page == 'ecosystem' %}active{% endif %}" href="/ecosystem" {% if active_page == 'ecosystem' %}aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">&#9671;</span>Ecosystem</a>
+        <a class="nav-link {% if active_page == 'flows' %}active{% endif %}" href="/flows"><span class="nav-icon" aria-hidden="true">&#8644;</span>Innovation flows</a>
+        <a class="nav-link {% if active_page == 'gateway' %}active{% endif %}" href="/gateway"><span class="nav-icon" aria-hidden="true">&#8984;</span>API Gateway</a>
+        <a class="nav-link {% if active_page == 'security' %}active{% endif %}" href="/security"><span class="nav-icon" aria-hidden="true">&#9673;</span>Security &amp; Privacy</a>
+        <a class="nav-link {% if active_page == 'partners' %}active{% endif %}" href="/partners"><span class="nav-icon" aria-hidden="true">&#9823;</span>Partners</a>
+        <a class="nav-link {% if active_page == 'audit' %}active{% endif %}" href="/audit"><span class="nav-icon" aria-hidden="true">&#9678;</span>Security &amp; audit</a>
+        <a class="nav-link {% if active_page == 'monitoring' %}active{% endif %}" href="/monitoring"><span class="nav-icon" aria-hidden="true">&#9776;</span>Monitoring</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="prototype-dot"></span>
+        <span><strong>CAAR Partner Portal</strong><small>Demo mode</small></span>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb">Platform <span>/</span> {% block breadcrumb %}Dashboard{% endblock %}</div>
+        <div class="topbar-actions">
+          <span class="environment-badge">DEMO MODE</span>
+
+        </div>
+      </header>
+      <section class="page-content">
+        {% block content %}{% endblock %}
+      </section>
+      <footer class="page-footer">CAAR Open Innovation <span>&#183;</span> Partner Portal</footer>
+    </main>
+  </div>
+</body>
+</html>
+

@@ -1,0 +1,14 @@
+{
+  "coverage": "TIERS",
+  "vehicle": {
+    "registrationYear": 2022,
+    "brand": "Renault",
+    "model": "Clio",
+    "fiscalPower": 6
+  },
+  "driver": {
+    "birthDate": "1998-05-10",
+    "licenseDate": "2018-06-15",
+    "wilaya": "Annaba"
+  }
+}

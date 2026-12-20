@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Ecosystem · {{ app_name }}{% endblock %}
+{% block breadcrumb %}Ecosystem{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Ecosystem partners</h1><p class="subtitle">Partner services and access status.</p></div>
+  <span class="prototype-label">{{ partner_count }} of 6 active</span>
+</div>
+
+{% if database_error %}<div class="gateway-empty">Partner data could not be loaded. Check the database connection and application logs.</div>
+{% elif not partner_cards %}<div class="gateway-empty">No partner records are available. Restart the application to initialize the six demonstration partners.</div>
+{% else %}
+<section class="ecosystem-partners-grid">
+{% for item in partner_cards %}
+  {% set partner = item.partner %}{% set state = item.state %}
+  <article class="ecosystem-partner-card" id="{{ partner.partner_id }}">
+    <div class="partner-card-top">
+      <div class="partner-title"><h2>{{ partner.name }}</h2><span>{{ partner.category }}</span></div>
+      <span class="direction-badge {% if partner.direction == 'Inbound' %}badge-inbound{% else %}badge-outbound{% endif %}">{{ partner.direction }}</span>
+    </div>
+    <div class="ecosystem-service"><span>Service</span><strong>{{ partner.service }}</strong></div>
+    <div class="ecosystem-partner-facts">
+      <div><span>Status</span><strong>{{ 'Active' if state.active else 'Inactive' }}</strong></div>
+      <div><span>Requests</span><strong>{{ state.requests }}</strong></div>
+      <div><span>Integration</span><strong>{{ partner.integration_method }}</strong></div>
+      <div><span>Last activity</span><strong>{{ state.lastActivity or 'No activity' }}</strong></div>
+    </div>
+    <div class="ecosystem-scopes"><span>Permissions</span><div>{% for scope in state.scopes %}<code>{{ scope }}</code>{% else %}<span>No API access</span>{% endfor %}</div></div>
+    <a class="text-link" href="/partners#{{ partner.partner_id }}">Manage access →</a>
+    <a class="text-link" href="/audit?partner_id={{ partner.partner_id }}">View activity →</a>
+  </article>
+{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

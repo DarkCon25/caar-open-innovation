@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}API Testing Console · {{ app_name }}{% endblock %}
+{% block breadcrumb %}API Testing Console{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>API Testing Console</h1><p class="subtitle">Send requests to this FastAPI application and inspect the real responses.</p></div>
+  <a class="text-link" href="/docs">Open API reference →</a>
+</div>
+
+<section class="api-console" aria-label="API request console">
+  <div class="api-request-line">
+    <label>Method
+      <select id="request-method" aria-label="HTTP method"><option>GET</option></select>
+    </label>
+    <label class="api-url-label">Request URL or path
+      <input id="request-path" type="text" value="/health" list="api-paths" spellcheck="false" autocomplete="off">
+      <datalist id="api-paths"></datalist>
+    </label>
+  </div>
+  <label class="api-endpoint-preset">Endpoint shortcuts
+    <select id="endpoint-shortcut">
+      <option value="">Choose an endpoint…</option>
+      <option value="GET /health">GET /health</option>
+      <option value="GET /api/ecosystem/partners">GET /api/ecosystem/partners</option>
+      <option value="POST /quotes/auto">POST /quotes/auto · quote:write</option>
+    </select>
+  </label>
+  <div class="api-console-tabs"><span class="selected">Request</span></div>
+  <div class="api-request-fields">
+    <label>Bearer token / JWT
+      <input id="bearer-token" type="password" autocomplete="off" placeholder="Paste a token when the endpoint requires authentication">
+    </label>
+    <details class="token-helper">
+      <summary>Get an OAuth2 token</summary>
+      <div class="api-token-fields">
+        <label>Partner client ID<input id="token-client-id" autocomplete="off"></label>
+        <label>Partner client secret<input id="token-client-secret" type="password" autocomplete="new-password"></label>
+        <button id="request-token" class="secondary-button" type="button">Request token</button>
+        <span id="token-message" role="status"></span>
+      </div>
+    </details>
+    <label>Request headers <span class="field-hint">JSON object</span>
+      <textarea id="request-headers" rows="4" spellcheck="false">{"Content-Type":"application/json"}</textarea>
+    </label>
+    <label id="body-label">Request body <span class="field-hint">JSON</span>
+      <textarea id="request-body" rows="10" spellcheck="false">{
+  "coverage": "TIERS",
+  "vehicle": {"registrationYear": 2022, "brand": "Renault", "model": "Clio", "fiscalPower": 6},
+  "driver": {"birthDate": "1998-05-10", "licenseDate": "2018-06-15", "wilaya": "Annaba"}
+}</textarea>
+    </label>
+  </div>
+  <div class="api-console-actions">
+    <button id="execute-request" type="button">Execute</button>
+    <button id="clear-request" class="secondary-button" type="button">Clear request</button>
+    <button id="clear-response" class="secondary-button" type="button">Clear response</button>
+  </div>
+</section>
+
+<section id="response-panel" class="api-response" aria-live="polite" hidden>
+  <div class="api-response-heading"><h2>Server response</h2><div><span id="response-status">—</span><span id="response-time">—</span></div></div>
+  <div class="api-response-section"><h3>Response headers</h3><pre id="response-headers">—</pre></div>
+  <div class="api-response-section"><h3>Response body</h3><pre id="response-body">—</pre></div>
+</section>
+
+<div class="section-title-row"><div><h2>Recent API transactions</h2></div><a class="text-link" href="/audit">Open full activity log →</a></div>
+<div class="gateway-events">{% for row in request_history %}<div><time>{{ row.occurred_at }}</time><strong>{{ row.operation }}</strong><span>{{ row.partner_id or 'system' }} · {{ row.outcome }}</span><p>{{ row.purpose }} · {{ row.activity_id }}</p></div>{% else %}<p class="gateway-empty">No completed partner API transactions are recorded yet.</p>{% endfor %}</div>
+
+<section class="gateway-stats api-live-stats" aria-label="Current gateway measurements">
+  <article><span>Requests handled</span><strong>{{ monitoring.requests.get('completed', 0) }}</strong></article>
+  <article><span>Average response time</span><strong>{{ monitoring.latency.average_ms }} ms</strong></article>
+  <article><span>Gateway / Core</span><strong>{{ core_status|upper }} / {{ breaker_state|upper }}</strong></article>
+</section>
+
+<script>
+(() => {
+  const methodSelect = document.querySelector('#request-method');
+  const pathInput = document.querySelector('#request-path');
+  const bodyLabel = document.querySelector('#body-label');
+  const bodyInput = document.querySelector('#request-body');
+  const executeButton = document.querySelector('#execute-request');
+  const responsePanel = document.querySelector('#response-panel');
+  let apiPaths = {};
+
+  function matchingPath(path) {
+    return Object.keys(apiPaths).find((pattern) => {
+      const expected = pattern.split('/');
+      const actual = path.split('/');
+      return expected.length === actual.length && expected.every((part, index) =>
+        (part.startsWith('{') && part.endsWith('}')) ? actual[index].length > 0 : part === actual[index]
+      );
+    });
+  }
+
+  function updateMethods() {
+    const selectedPath = matchingPath(pathInput.value.trim());
+    const methods = selectedPath ? Object.keys(apiPaths[selectedPath]) : ['GET', 'POST', 'PUT'];
+    const previous = methodSelect.value;
+    methodSelect.replaceChildren(...methods.map((method) => {
+      const option = document.createElement('option');
+      option.value = method.toUpperCase(); option.textContent = method.toUpperCase(); return option;
+    }));
+    methodSelect.value = methods.includes(previous.toLowerCase()) ? previous : methods[0].toUpperCase();
+    updateBodyVisibility();
+  }
+
+  function updateBodyVisibility() {
+    const acceptsBody = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(methodSelect.value);
+    bodyLabel.hidden = !acceptsBody;
+  }
+
+  fetch('/openapi.json').then((response) => response.json()).then((schema) => {
+    apiPaths = schema.paths || {};
+    const datalist = document.querySelector('#api-paths');
+    Object.keys(apiPaths).filter((path) => !['/', '/docs', '/openapi.json', '/redoc'].includes(path)).forEach((path) => {
+      const option = document.createElement('option'); option.value = path; datalist.append(option);
+    });
+    updateMethods();
+  }).catch(() => updateMethods());
+
+  pathInput.addEventListener('input', updateMethods);
+  methodSelect.addEventListener('change', updateBodyVisibility);
+  document.querySelector('#endpoint-shortcut').addEventListener('change', (event) => {
+    if (!event.target.value) return;
+    const [method, path] = event.target.value.split(' ');
+    pathInput.value = path;
+    updateMethods();
+    methodSelect.value = method;
+    updateBodyVisibility();
+  });
+
+  executeButton.addEventListener('click', async () => {
+    const path = pathInput.value.trim();
+    const method = methodSelect.value;
+    const status = document.querySelector('#response-status');
+    const elapsed = document.querySelector('#response-time');
+    const headersOut = document.querySelector('#response-headers');
+    const bodyOut = document.querySelector('#response-body');
+    responsePanel.hidden = false;
+    status.textContent = 'Sending…'; elapsed.textContent = ''; headersOut.textContent = '—'; bodyOut.textContent = '—';
+    executeButton.disabled = true;
+    const started = performance.now();
+    try {
+      let url;
+      try { url = new URL(path, window.location.origin); }
+      catch (_) { throw new Error('Enter a valid endpoint path or URL.'); }
+      if (url.origin !== window.location.origin) throw new Error('Requests are restricted to this application origin.');
+      let headers;
+      try { headers = JSON.parse(document.querySelector('#request-headers').value || '{}'); }
+      catch (_) { throw new Error('Request headers must be a valid JSON object.'); }
+      if (!headers || Array.isArray(headers) || typeof headers !== 'object') throw new Error('Request headers must be a JSON object.');
+      const token = document.querySelector('#bearer-token').value.trim();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const options = {method, headers};
+      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && bodyInput.value.trim()) {
+        JSON.parse(bodyInput.value);
+        options.body = bodyInput.value;
+      }
+      const response = await fetch(url, options);
+      const responseText = await response.text();
+      let responseBody = responseText;
+      try { responseBody = JSON.stringify(JSON.parse(responseText), null, 2); } catch (_) {}
+      status.textContent = `${response.status} ${response.statusText}`;
+      status.dataset.kind = response.ok ? 'success' : 'error';
+      elapsed.textContent = `${(performance.now() - started).toFixed(1)} ms`;
+      headersOut.textContent = [...response.headers.entries()].map(([name, value]) => `${name}: ${value}`).join('\n') || '(No response headers exposed by the browser)';
+      bodyOut.textContent = responseBody || '(Empty response body)';
+    } catch (error) {
+      status.textContent = 'Request failed'; status.dataset.kind = 'error';
+      elapsed.textContent = `${(performance.now() - started).toFixed(1)} ms`;
+      bodyOut.textContent = error instanceof SyntaxError ? `Invalid JSON: ${error.message}` : error.message;
+    } finally { executeButton.disabled = false; }
+  });
+
+  document.querySelector('#request-token').addEventListener('click', async () => {
+    const message = document.querySelector('#token-message');
+    message.textContent = 'Requesting…';
+    try {
+      const response = await fetch('/oauth/token', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: new URLSearchParams({grant_type: 'client_credentials', client_id: document.querySelector('#token-client-id').value, client_secret: document.querySelector('#token-client-secret').value})});
+      const result = await response.json();
+      if (!response.ok) throw new Error(`${response.status}: ${result.detail || JSON.stringify(result)}`);
+      document.querySelector('#bearer-token').value = result.access_token;
+      message.textContent = `Token received. Scope: ${result.scope}`;
+    } catch (error) { message.textContent = error.message; }
+  });
+
+  document.querySelector('#clear-request').addEventListener('click', () => {
+    pathInput.value = ''; document.querySelector('#bearer-token').value = '';
+    document.querySelector('#request-headers').value = '{}'; bodyInput.value = '';
+    updateMethods();
+  });
+  document.querySelector('#clear-response').addEventListener('click', () => {
+    responsePanel.hidden = true;
+    document.querySelector('#response-status').textContent = '—';
+    document.querySelector('#response-time').textContent = '—';
+    document.querySelector('#response-headers').textContent = '—';
+    document.querySelector('#response-body').textContent = '—';
+  });
+})();
+</script>
+{% endblock %}

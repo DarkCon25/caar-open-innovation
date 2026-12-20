@@ -1,0 +1,10 @@
+{
+  "claimReference": "SYN-CLAIM-001",
+  "damagePhotographs": [
+    {"reference": "synthetic-image-ref-1", "mediaType": "image/jpeg"}
+  ],
+  "claimInformation": {
+    "incidentType": "vehicle-body-damage",
+    "region": "Annaba"
+  }
+}

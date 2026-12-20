@@ -1,0 +1,12 @@
+{
+  "vehicleIdentifier": "SYN-VEHICLE-001",
+  "drivingIndicators": {
+    "harshBrakingEvents": 2,
+    "averageSpeedKph": 48.5
+  },
+  "usageInformation": {
+    "period": "2026-12",
+    "usageType": "personal"
+  },
+  "mileageKm": 1250
+}

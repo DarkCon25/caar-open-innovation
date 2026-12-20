@@ -1,0 +1,7 @@
+{
+  "garageId": "garage-network-demo",
+  "claimReference": "SYN-CLAIM-001",
+  "repairOrderReference": "SYN-REPAIR-001",
+  "vehicleIdentifier": "SYN-VEHICLE-001",
+  "repairDescription": "Illustrative front bumper repair"
+}
